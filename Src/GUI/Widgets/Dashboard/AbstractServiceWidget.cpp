@@ -291,6 +291,7 @@ ByteArray
 AbstractServiceWidget::serialize(double value, NumberFormat format, int size) const
 {
     assert(size >= 1 && size <= 4);
+    if (!std::isfinite(value)) return ByteArray();
     UInt32 buffer = 0;
     if (format == NumberFormat::Float)
     {   if (size != 4 || sizeof(float) != 4) return ByteArray();
@@ -301,7 +302,7 @@ AbstractServiceWidget::serialize(double value, NumberFormat format, int size) co
     {   int index = int(format);
         constexpr SInt32 multiplier[] = { 1, 10, 100, 1000, 10000, 100000, 1000000 };
         if (index >= CARDINALITY(multiplier)) return ByteArray();
-        buffer = UInt32(qRound(value * multiplier[index]));
+        buffer = UInt32(qRound64(value * multiplier[index]));
     }
     ByteArray data(size);
     for (int i=0; i<size; i++)
@@ -319,6 +320,7 @@ AbstractServiceWidget::deserialize(const ByteArray& data, ValueDomain valueDomai
 {
     USize size = data.size();
     assert(size >= 1 && size <= 4);
+    if (size < 1 || size > 4) return NAN;
     UInt32 buffer = 0;
     for (USize i=0; i<size; i++)
     {   buffer <<= 8;
@@ -349,7 +351,7 @@ AbstractServiceWidget::deserialize(const ByteArray& data, ValueDomain valueDomai
             default:
                 assert(false);
         }
-        if (value != NAN)
+        if (!std::isnan(value))
         {   int index = int(format);
             constexpr SInt32 divisor[] = { 1, 10, 100, 1000, 10000, 100000, 1000000 };
             assert(index < CARDINALITY(divisor));

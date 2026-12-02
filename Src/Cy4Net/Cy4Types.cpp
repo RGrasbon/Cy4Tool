@@ -33,7 +33,8 @@ bool
 parseDecimal(const char* text, SInt32& value)
 {
     value = INVALID;
-    while (isblank(*text)) text++;
+    if (text == nullptr) return false;
+    while (isblank(static_cast<unsigned char>(*text))) text++;
     bool isNegative = *text == '-';
     if (isNegative || *text == '+') text++;
     if (!isdigit(*text)) return false;  // Keine Ziffern
@@ -64,34 +65,14 @@ parseDecimal(const char* text, SInt32& value)
 static string
 printDecimal(SInt32 value, int minDigits = 1)
 {
-    const int maxDigits = 10; // Maximal 10 Ziffern: "2147483648"
-    minDigits = bound(1, minDigits, maxDigits);
-    char text[maxDigits+2]; // Inklusiv '-' und Abschlussnullbyte
-    USize index = 0;
-    if (value < 0)
-    {   text[0] = '-';
-        if (value == -2147483648)
-        {   // Spezialfall
-            for (USize i=1; i<sizeof("-2147483648"); i++) text[i] = "-2147483648"[i];
-            return text;
-        }
-        value = -value;
-        index = 1;
+    minDigits = bound(1, minDigits, 10);
+    string text = to_string(value);
+    bool isNegative = (value < 0);
+    int currentDigits = int(text.length()) - (isNegative ? 1 : 0);
+    if (currentDigits < minDigits)
+    {   USize padCount = USize(minDigits - currentDigits);
+        text.insert(isNegative ? 1 : 0, padCount, '0');
     }
-    // Vorzeichenlose 31 bit Ganzzahl ausgeben
-    UInt32 div = 1000000000;
-    int c = maxDigits;
-    do
-    {   int digit = int((UInt32(value)/div)%10);
-        if (digit != 0 || c<=minDigits)
-        {   text[index] = char(int('0')+digit);
-            c = 0 ;
-            index++;
-        }
-        c--;
-        div /= 10;
-    } while (div != 0);
-    text[index] = '\0';
     return text;
 }
 
@@ -100,32 +81,36 @@ static bool
 parseHexadecimal(const char* text, UInt32& value)
 {
     value = 0;
-    // Leerzeichen am Anfang überlesen
-    while (isblank(*text)) text++;
+    if (text == nullptr) return false;
+    // Leerzeichen und Tabs am Anfang überlesen
+    while (isblank(static_cast<unsigned char>(*text))) text++;
     // Gegebenenfalls "0x"-Präfix überspringen
     bool has0xPrefix = text[0] == '0' && (text[1] == 'x' || text[1] == 'X');
     if (has0xPrefix) text += 2;
-    if (*text == '\0' || isblank(*text)) return false;
+    bool hasDigits = false;
     int relevantDigits = 0;
     UInt32 tmpValue = 0;
-    do
-    {   UInt08 c = UInt08(toupper(*text));
+    while (*text != '\0')
+    {   UInt08 c = UInt08(toupper(static_cast<unsigned char>(*text)));
         UInt32 n;
         if      (c >= '0' && c <= '9') n =  0 + c - '0';
         else if (c >= 'A' && c <= 'F') n = 10 + c - 'A';
         else                           break;
+        hasDigits = true;
         if (n != 0 || relevantDigits != 0) relevantDigits++; // relevante Ziffern zählen
         if (relevantDigits > int(sizeof(UInt32)*2)) return false; // Überlauf
         tmpValue = (tmpValue<<4) + n;
         text++;
-    } while (*text != '\0');
-    if (tolower(*text) == 'h')
+    }
+    // Mindestens eine gültige Hex-Ziffer muss vorhanden sein (fängt "", "0x", "h" ab)
+    if (!hasDigits) return false;
+    if (tolower(static_cast<unsigned char>(*text)) == 'h')
     {   if (has0xPrefix) return false; // Entweder "0x..." oder "...h"
         text++;  // 'h'-Postfix überspringen
     }
-    // Leerzeichen am Ende überlesen
-    while (isblank(*text)) text++;
-    if (*text != '\0') return false;  // Ungültiges Zeichen am Ende der Zahl
+    // Leerzeichen und Tabs am Ende überlesen
+    while (isblank(static_cast<unsigned char>(*text))) text++;
+    if (*text != '\0') return false;  // Ungültiges Zeichen am Ende
     value = tmpValue;
     return true;
 }
@@ -134,19 +119,17 @@ parseHexadecimal(const char* text, UInt32& value)
 static string
 printHexadecimal(UInt32 value, int minDigits = 1)
 {
-    const int maxDigits = 8; // Maximal 8 Ziffern: "FFFFFFFF"
-    minDigits = bound(1, minDigits, maxDigits);
-    int position = maxDigits;
-    char text[8+1]; // Zusätzlich Abschlussnullbyte
+    constexpr int MAX_DIGITS = 16;
+    minDigits = bound(1, minDigits, MAX_DIGITS);
+    char text[MAX_DIGITS + 1]; // Ziffern + Abschlussnullbyte
+    int position = MAX_DIGITS;
     text[position] = '\0';
     do
     {   position--;
-        int nibble = value & 0x0F;
-        if (nibble < 10) text[position] = char('0'    + nibble);
-        else             text[position] = char('A'-10 + nibble);
+        text[position] = "0123456789ABCDEF"[value & 0x0F];
         minDigits--;
         value >>= 4;
-    } while (value > 0 || minDigits > 0);
+    } while (value != 0 || minDigits > 0);
     return string(&text[position]);
 }
 

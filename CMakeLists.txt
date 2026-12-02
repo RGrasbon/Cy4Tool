@@ -8,7 +8,7 @@ set(APPL_PRODUCT  "Cy4NET Components Administrataion and Maintenance Tool")
 cmake_minimum_required(VERSION 3.19)
 
 project(Cy4Tool
-        VERSION 2.0.2
+        VERSION 2.0.3
         LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
