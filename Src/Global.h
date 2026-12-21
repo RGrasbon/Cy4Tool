@@ -39,7 +39,7 @@ namespace Global
     bool              copyFile(const QString&, const QString&);
     bool              pathExists(const QString&);
     QStringList       directoryContent(const QString&, const QString& = QString());
-    int               evaluate(const QString&);
+    SInt32            evaluate(const QString&);
     QString           jsonLanguageEntry(const QJsonValue&, bool = false);
     void              doMainLoop(void);
     QString           mapFileNameFor(const Cy4ApplicationType&);

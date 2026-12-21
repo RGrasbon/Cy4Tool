@@ -34,112 +34,103 @@
 static SInt32
 evaluate(const char* a, const char* b)
 {
-    if (a >= b) return INVALID;     // Ungültiger oder leerer Term
-    // Trim(), Term von umgebende Leerzeichen freistellen
-    while (*a== ' ' || *a== '\t')
-    {   a++;
-        if( a==b ) return INVALID;  // Leer
-    }
-    while( *(b-1) == ' ' || *(b-1) == '\t' ) b--;
-    // Letzten Term identifizieren
+    constexpr SInt64 MAX_VAL =  SInt64(0x7FFFFFFF); //  2147483647
+    constexpr SInt64 MIN_VAL = -SInt64(0x7FFFFFFF); // -2147483647
+    // Term von umgebende Leerzeichen freistellen
+    while (a < b && (*a == ' ' || *a == '\t')) a++;
+    while (b > a && (*(b - 1) == ' ' || *(b - 1) == '\t')) b--;
+    if (a >= b) return INVALID;  // Leer
+    // Operator mit niedrigster Priorität auf oberster Klammer-Ebene suchen
     const char* op = nullptr;
-    const char* c  = b;
-    while (a < c)
-    {   int x = 0;
-        while (a < c)
-        {   c--;
-            if (*c == ')') x--;
-            if (*c == '(') x++;
-            if (x == 0)
-            {   if (*c == '+' || *c == '-' || *c == '*' || *c == '/')
-                {   if( op == NULL ) op = c;
-                    break;
+    int parenDepth = 0;
+    const char* c = b;      // rechts beginnen
+    while (c > a)
+    {   c--;
+        if (*c == ')')
+        {   parenDepth++;
+        }
+        else if (*c == '(')
+        {   parenDepth--;
+            if (parenDepth < 0) return INVALID; // Zu viele öffnende Klammern
+        }
+        else if (parenDepth == 0)
+        {   if (*c == '+' || *c == '-')
+            {   // Auf binären Operator prüfen
+                const char* prev = c;
+                while (prev > a && (*(prev - 1) == ' ' || *(prev - 1) == '\t')) prev--;
+                if (prev > a)
+                {   char prevChar = *(prev - 1);
+                    if (prevChar != '+' && prevChar != '-' && prevChar != '*' && prevChar != '/')
+                    {   op = c;
+                        break; // + und - haben niedrigste Priorität
+                    }
                 }
             }
-        }
-        if (*c == '+' || *c == '-')
-        {   op = c;
-            break;
+            else if ((*c == '*' || *c == '/') && op == nullptr)
+            {   op = c; // Erstes * oder / merken, aber weitersuchen, falls noch ein + oder - kommt
+            }
         }
     }
-    // Term ist Ausdruck ... also auswerten
-    if (op != NULL)
-    {   c = op;
-        if (*op == '+' || *op == '-')
-        {   do
-            {   if( c == a ) break;
-                c--;
-            } while (*c == ' ' || *c == '\t');
-            int x = 0;
-            if (*c == '*' || *c == '/') op = c;
-            if (c != op)
-            {   if (*c == '+' || *c == '-') op = c;
-                x = evaluate(a, op);
-                if( x == INVALID ) return INVALID;
-            }
-            int y = evaluate(op+1, b);
-            if( y == INVALID ) return INVALID;
-            if( *op == '+' )
-            {   SInt64 result = x + y;
-                if (result >  SInt64(0x7FFFFFFF)) return INVALID; // Überlauf
-                if (result < -SInt64(0x80000000)) return INVALID; // Unterlauf
-                return SInt32(result);
-            }
-            if( *op == '-' )
-            {   SInt64 result = x - y;
-                if (result >  SInt64(0x7FFFFFFF)) return INVALID; // Überlauf
-                if (result < -SInt64(0x80000000)) return INVALID; // Unterlauf
-                return SInt32(result);
-            }
-        }
-        int x = evaluate(a, op);
+    if (parenDepth != 0) return INVALID; // Unausgeglichene Klammerebenen
+    // Binären Ausdruck auswerten
+    if (op != nullptr)
+    {   SInt32 x = evaluate(a, op);
         if (x == INVALID) return INVALID;
-        int y = evaluate(op+1, b);
+        SInt32 y = evaluate(op + 1, b);
         if (y == INVALID) return INVALID;
+        SInt64 result = 0;
         switch (*op)
-        {   case '*':
-            {   SInt64 result = x * y;
-                if (result >  SInt64(0x7FFFFFFF)) return INVALID; // Überlauf
-                if (result < -SInt64(0x80000000)) return INVALID; // Unterlauf
-                return SInt32(result);
-            }
+        {   case '+': result = SInt64(x) + y; break;
+            case '-': result = SInt64(x) - y; break;
+            case '*': result = SInt64(x) * y; break;
             case '/':
-                if (y == 0) return INVALID;    // Division durch Null
-                return x / y;
+                if (y == 0) return INVALID;
+                result = SInt64(x) / y;
+                break;
             default:
                 return INVALID;
         }
+        if (result > MAX_VAL || result < MIN_VAL) return INVALID;
+        return SInt32(result);
     }
-    // Verarbeiten: Klammerung "(123)"
-    if( *a == '(' ) return evaluate(a+1, b-1);
-    // Verarbeiten: Zahl "123"
-    int base;
-    if( b-a > 2 && *a == '0' &&  (*(a+1) == 'x' || *(a+1) == 'X') )
-    {   // Hexadezimal-Präfix: "0x"
-        base = 16;
-        a+=2;   // Hex-Präfix überspringen
+    // Klammerausdruck "( ... )" auswerten
+    if (*a == '(')
+    {   if (*(b - 1) != ')') return INVALID;
+        return evaluate(a + 1, b - 1);
     }
-    else if (*(b-1) == 'h' || *(b-1) == 'H')
-    {   // Hexadezimal-Posfix: "h"
-        base = 16;
-        b--;    // Hex-Posfix abschneiden
-    }
-    else
-    {   // Dezimal
-        base = 10;
-    }
-    SInt64 value = 0;
-    while (a < b)
-    {   char c = *a;
-        int n;
-        if      (              c >= '0' && c <= '9') n =  0 + c - '0';
-        else if (base == 16 && c >= 'a' && c <= 'f') n = 10 + c - 'a';
-        else if (base == 16 && c >= 'A' && c <= 'F') n = 10 + c - 'A';
-        else                                         return INVALID;
-        value = value * base + n;
-        if (value >  SInt64(0x7FFFFFFF)) return INVALID; // Überlauf
-        if (value < -SInt64(0x80000000)) return INVALID; // Unterlauf
+    // Unäres Vorzeichen am Anfang
+    if (*a == '+' || *a == '-')
+    {   bool isNegative = (*a == '-');
         a++;
+        while (a < b && (*a == ' ' || *a == '\t')) a++;
+        if (a >= b) return INVALID;
+        SInt32 innerValue = evaluate(a, b);
+        if (innerValue == INVALID) return INVALID;
+        return isNegative ? -innerValue : innerValue;
+    }
+    // Zahl parsen (Dezimal oder Hex)
+    SInt64 value = 0;
+    {   int base = 10;
+        if (b - a > 2 && *a == '0' && (*(a + 1) == 'x' || *(a + 1) == 'X'))
+        {   base = 16;
+            a += 2;
+        }
+        else if (*(b - 1) == 'h' || *(b - 1) == 'H')
+        {   base = 16;
+            b--;
+        }
+        if (a >= b) return INVALID; // Leeres "0x" oder "h"
+        while (a < b)
+        {   char ch = *a;
+            int n;
+            if      (              ch >= '0' && ch <= '9') n = ch - '0';
+            else if (base == 16 && ch >= 'a' && ch <= 'f') n = 10 + ch - 'a';
+            else if (base == 16 && ch >= 'A' && ch <= 'F') n = 10 + ch - 'A';
+            else                                           return INVALID;
+            value = value * base + n;
+            if (value > MAX_VAL) return INVALID;
+            a++;
+        }
     }
     return SInt32(value);
 }
@@ -421,44 +412,15 @@ directoryContent(const QString& directoryPath, const QString& filter)
 //  müssen durch ein 'h'-Postfix oder durch den C-Präfix "0x" gekennzeichnet sein. Als  //
 //  Operationen stehen die vier Grundrechenarten ('+', '-' '*' und '/') zur Verfügung.  //
 //                                                                                      //
-//      Beispiele:                                                                      //
+//      Beispiel:                                                                       //
 //                                                                                      //
-//      int result;                                                                     //
-//                                                                                      //
-//      result = evaluate("");                             // INVALID ("")              //
-//      result = evaluate("60-40-20");                     // 0                         //
-//      result = evaluate("  + - 5");                      // INVALID ("+-...")         //
-//      result = evaluate("5 + - 5");                      // 0                         //
-//      result = evaluate("((1+2))");                      // 3                         //
-//      result = evaluate("(( (  1 ) + ( 2)  ) )");        // 3                         //
-//      result = evaluate("\t((\t1\t+\t2\t)\t)\t");        // 3                         //
-//      result = evaluate("1+ (2  *2 )");                  // 5                         //
-//      result = evaluate("(2/2 )+14");                    // 15                        //
-//      result = evaluate("3*3+2*2");                      // 13                        //
-//      result = evaluate("3*(3+2)*2");                    // 30                        //
-//      result = evaluate("() + (2*2)");                   // INVALID ("()")            //
-//      result = evaluate("+(2*2)+");                      // INVALID ("...+")          //
-//      result = evaluate("60*-4020");                     // -241200                   //
-//      result = evaluate("-2+2");                         // 0                         //
-//      result = evaluate("-(2+3)");                       // -5                        //
-//      result = evaluate("--(2*3)");                      // INVALID ("--...")         //
-//      result = evaluate("((1)+4*100)*(3)/(5-+(4))");     // 1203                      //
-//      result = evaluate("2/-1");                         // -2                        //
-//      result = evaluate("60h*-4020H");                   // -1575936                  //
-//      result = evaluate("0x60*-0X4020");                 // -1575936                  //
-//      result = evaluate("-2h+2h");                       // 0                         //
-//      result = evaluate("-0x2+0X2");                     // 0                         //
-//      result = evaluate("-(2h+3h)");                     // -5                        //
-//      result = evaluate("-(x2+0x3)");                    // -5                        //
-//      result = evaluate("((1h)+4H*64h)/(5h-+(4h))");     // 401                       //
-//      result = evaluate("((0x1)+0x4*0X64)/(0x5-+(0x4))"; // 401                       //
-//      result = evaluate("12 / 2*(1+1+1)");               // 18                        //
+//      int result = evaluate("((1)+4*0x64)*(3h)/(5-+(4))"); // = 1203                  //
 //                                                                                      //
 //  Eingabe: · expression: Der auszuwertende Ausdruck.                                  //
-//  Ausgabe: Der ermittelte Wert oder INVALID, wenn der Ausdruck nicht ausgewertet      //
-//           werden konnte.                                                             //
+//  Ausgabe: Der ermittelte Wert aus dem Interval ±2147483647 oder INVALID, wenn der    //
+//           Ausdruck nicht ausgewertet werden konnte.                                  //
 //////////////////////////////////////////////////////////////////////////////////////////
-int
+SInt32
 evaluate(const QString& expression)
 {
     QByteArray string = expression.toLatin1().data();

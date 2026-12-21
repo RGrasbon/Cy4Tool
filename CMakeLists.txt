@@ -8,17 +8,25 @@ set(APPL_PRODUCT  "Cy4NET Components Administrataion and Maintenance Tool")
 cmake_minimum_required(VERSION 3.19)
 
 project(Cy4Tool
-        VERSION 2.0.3
+        VERSION 2.0.4
         LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets SerialPort Network LinguistTools)
 
+# Aktiviert AUTOMOC, AUTOUIC und AUTORCC automatisch
+qt_standard_project_setup()
 set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOMOC ON)
-#set(CMAKE_AUTOUIC ON)
+
+# Sagt AUTOUIC, wo die .ui-Dateien liegen, da sie getrennt von Src/ sind
+set(CMAKE_AUTOUIC_SEARCH_PATHS
+    ${CMAKE_CURRENT_SOURCE_DIR}/GUI
+    ${CMAKE_CURRENT_SOURCE_DIR}/GUI/Dialogs
+    ${CMAKE_CURRENT_SOURCE_DIR}/GUI/Pages
+    ${CMAKE_CURRENT_SOURCE_DIR}/GUI/Views
+)
 
 configure_file(
     "Res/Version.h.in"
@@ -138,7 +146,6 @@ set(GUI_FORMS
     ${GUI_DIRECTORY}/Views/DiscoverDevicesView.ui
     ${GUI_DIRECTORY}/Views/ServiceDetailsView.ui
 )
-qt_wrap_ui(UI_HEADERS ${GUI_FORMS})
 
 set(RESOURCES_DIRECTORY Res)
 set(RESOURCES
@@ -149,14 +156,16 @@ qt_add_executable(${PROJECT_NAME}
     WIN32
     ${HEADERS}
     ${SOURCES}
-    ${UI_HEADERS}
+    ${GUI_FORMS}
     ${RESOURCES}
-    ${RESOURCES_DIRECTORY}/ApplIcon/ApplIcon.rc
 )
 
-set(CMAKE_INCLUDE_CURRENT_DIR ON)
+if(WIN32)
+    target_sources(${PROJECT_NAME} PRIVATE ${RESOURCES_DIRECTORY}/ApplIcon/ApplIcon.rc)
+endif()
+
 target_include_directories(${PROJECT_NAME} PRIVATE
-#    ${CMAKE_CURRENT_BINARY_DIR}
+    ${CMAKE_CURRENT_BINARY_DIR}
     ${HEADERS_DIRECTORY}
     ${HEADERS_DIRECTORY}/GUI
     ${HEADERS_DIRECTORY}/GUI/Dialogs
@@ -167,22 +176,22 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${SOURCES_DIRECTORY}/GUI/Widgets/Dashboard
     ${HEADERS_DIRECTORY}/Cy4Net
     ${HEADERS_DIRECTORY}/Utilities
-    ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Qt::Core
-    Qt::Gui
-    Qt::Widgets
-    Qt::SerialPort
-    Qt::Network
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
+    Qt6::SerialPort
+    Qt6::Network
 )
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE APPL_NAME="${APPL_NAME}"
-                                                   APPL_PRODUCT="${APPL_PRODUCT}"
-                                                   __STRICT_ANSI__
-                                                   #CY4_MESSAGE_MONITOR
-                                                   #CY4_MESSAGE_SHORT_PAYLOAD
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    APPL_NAME="${APPL_NAME}"
+    APPL_PRODUCT="${APPL_PRODUCT}"
+    __STRICT_ANSI__
+    #CY4_MESSAGE_MONITOR
+    #CY4_MESSAGE_SHORT_PAYLOAD
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE
@@ -206,5 +215,4 @@ qt_generate_deploy_app_script(
 install(SCRIPT ${deploy_script})
 
 source_group("Resources" FILES ${RESOURCES})
-source_group("UI Files" FILES ${UIS})
 

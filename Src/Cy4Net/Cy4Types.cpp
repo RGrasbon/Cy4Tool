@@ -13,23 +13,32 @@
 using namespace std;
 
 //////////////////////////////////////////////////////////////////////////////////////////
+//	fromBCD(): Interpretiert den in <bcdHex> übergebenen 32-Bit-Wert als BCD-Zahl und 	//
+// ----------  wandelt ihn in eine Dezimalzahl um.										//
+//																						//
+//						Beispiel: 0x12345 -> 12345										//
+//																						//
+// 	· Eingabe: bcdHex: Die BCD-kodierte Zahl.											//
+//	· Ausgabe: Der umgewandelte Dezimalwert oder INVALID, falls der Wert nicht umge-	//
+//			   wandelt werden konnte (eine der Ziffern größer 9 war).					//
+//////////////////////////////////////////////////////////////////////////////////////////
 static int
-fromBCD(int hex)   // Bsp: 12345h -> 12345
+fromBCD(UInt32 bcdHex)
 {
-    int    dez  = 0;
+    int decimal = 0;
     UInt32 mult = 1;
-    while (hex != 0)
-    {   UInt08 digit = UInt08(hex & 0x0F);
+    while (bcdHex != 0)
+    {   UInt08 digit = UInt08(bcdHex & 0x0F);
         if (digit > 9) return INVALID;
-        dez += digit * mult;
+        decimal += digit * mult;
         mult *= 10;
-        hex >>= 4;
+        bcdHex >>= 4;
     }
-    return dez;
+    return decimal;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
-bool
+static bool
 parseDecimal(const char* text, SInt32& value)
 {
     value = INVALID;
@@ -37,27 +46,18 @@ parseDecimal(const char* text, SInt32& value)
     while (isblank(static_cast<unsigned char>(*text))) text++;
     bool isNegative = *text == '-';
     if (isNegative || *text == '+') text++;
-    if (!isdigit(*text)) return false;  // Keine Ziffern
+    if (!isdigit(static_cast<unsigned char>(*text))) return false;  // Keine Ziffern
     SInt64 tmpValue = 0;
-    if (isNegative)
-    {   do
-        {   int digit = int(*text) - int('0');
-            tmpValue = tmpValue * 10 - digit;
-            if (tmpValue < -SInt64(0x80000000)) return false; // Unterlauf
-            text++;
-        } while (isdigit(*text));
-    }
-    else
-    {   do
-        {   int n = int(*text) - int('0');
-            tmpValue = tmpValue * 10 + n;
-            if (tmpValue > SInt64(0x7FFFFFFF)) return false; // Überlauf
-            text++;
-        } while (isdigit(*text));
-    }
-    while (isblank(*text)) text++;
+    const SInt64 limit = isNegative ? 0x80000000LL : 0x7FFFFFFFLL;
+    do
+    {   int digit = int(*text) - int('0');
+        tmpValue = tmpValue * 10 + digit;
+        if (tmpValue > limit) return false; // Über- oder Unterlauf
+        text++;
+    } while (isdigit(static_cast<unsigned char>(*text)));
+    while (isblank(static_cast<unsigned char>(*text))) text++;
     if (*text != '\0') return false;  // Ungültiges Zeichen am Ende der Zahl
-    value = SInt32(tmpValue);
+    value = isNegative ? static_cast<SInt32>(-tmpValue) : static_cast<SInt32>(tmpValue);
     return true;
 }
 
@@ -65,15 +65,23 @@ parseDecimal(const char* text, SInt32& value)
 static string
 printDecimal(SInt32 value, int minDigits = 1)
 {
-    minDigits = bound(1, minDigits, 10);
-    string text = to_string(value);
+    char buffer[sizeof("-2147483648") - 1];   // Max. 11 Zeichen ohne Abschlussnullbyte
+    char* textPtr = buffer + sizeof(buffer);  // Von rechts nach links schreiben
+    minDigits = bound(1, minDigits, int(sizeof(buffer)-1)); // Max. 10 Ziffern (ohne '-')
     bool isNegative = (value < 0);
-    int currentDigits = int(text.length()) - (isNegative ? 1 : 0);
-    if (currentDigits < minDigits)
-    {   USize padCount = USize(minDigits - currentDigits);
-        text.insert(isNegative ? 1 : 0, padCount, '0');
+    UInt32 tmpValue = isNegative ? (0u - UInt32(value)) : UInt32(value);
+    int written = 0;
+    do
+    {   textPtr--;
+        *textPtr = char('0' + (tmpValue % 10));
+        tmpValue /= 10;
+        written++;
+    } while (tmpValue > 0 || written < minDigits);
+    if (isNegative)
+    {   textPtr--;
+        *textPtr = '-';
     }
-    return text;
+    return string(textPtr, buffer + sizeof(buffer));
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
@@ -91,20 +99,21 @@ parseHexadecimal(const char* text, UInt32& value)
     int relevantDigits = 0;
     UInt32 tmpValue = 0;
     while (*text != '\0')
-    {   UInt08 c = UInt08(toupper(static_cast<unsigned char>(*text)));
+    {   UInt08 c = *text;
         UInt32 n;
         if      (c >= '0' && c <= '9') n =  0 + c - '0';
         else if (c >= 'A' && c <= 'F') n = 10 + c - 'A';
+        else if (c >= 'a' && c <= 'f') n = 10 + c - 'a';
         else                           break;
         hasDigits = true;
         if (n != 0 || relevantDigits != 0) relevantDigits++; // relevante Ziffern zählen
-        if (relevantDigits > int(sizeof(UInt32)*2)) return false; // Überlauf
-        tmpValue = (tmpValue<<4) + n;
+        if (relevantDigits > int(sizeof(UInt32) * 2)) return false; // Überlauf
+        tmpValue = (tmpValue << 4) + n;
         text++;
     }
     // Mindestens eine gültige Hex-Ziffer muss vorhanden sein (fängt "", "0x", "h" ab)
     if (!hasDigits) return false;
-    if (tolower(static_cast<unsigned char>(*text)) == 'h')
+    if (*text == 'H' || *text == 'h')
     {   if (has0xPrefix) return false; // Entweder "0x..." oder "...h"
         text++;  // 'h'-Postfix überspringen
     }
@@ -119,7 +128,7 @@ parseHexadecimal(const char* text, UInt32& value)
 static string
 printHexadecimal(UInt32 value, int minDigits = 1)
 {
-    constexpr int MAX_DIGITS = 16;
+    constexpr int MAX_DIGITS = 8;
     minDigits = bound(1, minDigits, MAX_DIGITS);
     char text[MAX_DIGITS + 1]; // Ziffern + Abschlussnullbyte
     int position = MAX_DIGITS;

@@ -237,7 +237,7 @@ class Cy4TypePlate
 class Cy4Device
 {
     // Daten /////////////////////////////////////////////////////////////////////////////
-    protected:
+    private:
         Cy4Address    mAddress   = Cy4Address();
         Cy4TypePlate  mTypePlate = Cy4TypePlate();
 
