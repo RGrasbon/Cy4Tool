@@ -9,10 +9,13 @@ Ein PC-Werkzeug für die Administration, Konfiguration und Instandhaltung von **
 Die Eigenschaften und Funktionen einer Anwendung sind im Cy4NET-Protokoll in Form von Diensten organisiert. Diese Dienste sind im Grunde eine Abstraktion von Speicherbereichen, die beschrieben oder gelesen werden können. Welche Informationen und Datenstrukturen dabei übertragen werden, ist jeweils mit dem Dienst definiert. Mithilfe des Cy4Tools können diese Dienste zur Kontaktierung der Busknoten genutzt werden.
 Die Funktionalität einer Anwendung wird dabei durch eine sogenannte Dienstekarte (Servicemap) abgebildet. Neben den Diensten der Anwendung ist darin auch eine Oberfläche mit Steuerelementen und Widgets definiert, die den Zugriff auf die Komponenten erleichtern. Das Cy4Tool ist somit das Frontend der Cy4NET-Geräte und als basisnahe Serviceschnittstelle zu verstehen.
 
-Auf der Cy4NET-Projekteseite sind mehrere Gateways zu finden. Darunter auch Geräte, die die Funktion eines Gateways als Zusatzleistung bereitstellen.
-* https://cy4net.org/Axxxxx/A00111_GatewayMonitor/A00111Home.html
-* https://cy4net.org/Axxxxx/A00121_Powerstation/A00121Home.html
-* https://cy4net.org/Axxxxx/A00317_Evalboard644PKit/A00317Home.html
+Auf der Cy4NET-Projektseite sind mehrere Gateways zu finden. Darunter auch Geräte, die die Funktion eines Gateways als Zusatzleistung bereitstellen.
+
+* **[A00111_GatewayMonitor](https://cy4net.org/Axxxxx/A00111_GatewayMonitor/A00111Home.html)**
+* **[A00121_Powerstation](https://cy4net.org/Axxxxx/A00121_Powerstation/A00121Home.html)**
+* **[A00317_Evalboard644PKit](https://cy4net.org/Axxxxx/A00317_Evalboard644PKit/A00317Home.html)**
+
+Für automatisierte Abläufe, Skripte oder die direkte Bedienung über das Terminal steht mit **[Cy4Cmd](https://github.com/RGrasbon/Cy4Cmd)** zudem eine passende Kommandozeilen-Alternative zur Verfügung.
 
 ### Hauptfunktionen
 * **Liste aller verfügbaren Cy4NET-Geräte im Netzwerk**.
@@ -24,7 +27,7 @@ Auf der Cy4NET-Projekteseite sind mehrere Gateways zu finden. Darunter auch Ger�
 
   Die Dienstekarte liefert die von einer Applikation bereitgestellten Dienste. In der ersten Spalte ist der Dienstort (Location) zu sehen, gefolgt von der Dienstebreite. Das ist die Anzahl der zum Dienst gehörenden Speicherzellen in Bytes. In der dritten Spalte ist die Zugriffsart zu sehen, gefolgt vom Namen des Dienstes. Das Cy4Tool liest alle Dienste der Dienstekarte ein, konsolidiert sie und stellt somit diese Liste zusammen.
   
-  ![Liste der dienste der Anwendung A00111](Docs/ServiceList.png)
+  ![Liste der Dienste der Anwendung A00111](Docs/ServiceList.png)
  
 * **Bedienfeldseite**
 
@@ -53,7 +56,7 @@ Für Windows steht eine ausführbare Installationsdatei zur Verfügung: [Release
    ```bash
    git clone https://github.com/RGrasbon/Cy4Tool.git
    ```
-2. Cy4Tool ist eine Qt-Anwendung. Öffne CMakeLists.txt in QtCreator oder einer beliebigen IDE, bei der die Biliotheken für Qt6 Widgets zur Verfügung stehen.
+2. Cy4Tool ist eine Qt-Anwendung. Öffne CMakeLists.txt in QtCreator oder einer beliebigen IDE, bei der die Bibliotheken für Qt6 Widgets zur Verfügung stehen.
    
 
 
@@ -65,7 +68,7 @@ Für Windows steht eine ausführbare Installationsdatei zur Verfügung: [Release
 
 ## Mitwirken (Contributing)
 
-Beiträge und Verbesserungsvorschläge sind willkommen! Wenn du einen Fehler findest oder eine Idee für eine neue Funktion hast, erstelle gerne ein **Issue** oder reiche einen **Pull Request** ein. Die Komplette Dokumentantion zum Cy4NET-Protokoll findet sich auf https://cy4net.org. Ebenfalls dort sind bereits bestehende Projekt und Applikationnen zu sehen.
+Beiträge und Verbesserungsvorschläge sind willkommen! Wenn du einen Fehler findest oder eine Idee für eine neue Funktion hast, erstelle gerne ein **Issue** oder reiche einen **Pull Request** ein. Die komplette Dokumentation zum Cy4NET-Protokoll findet sich auf https://cy4net.org. Ebenfalls dort sind bereits bestehende Projekte und Applikationen zu sehen.
 
 ## Lizenz
 
