@@ -438,7 +438,7 @@ ServiceListPage::ServiceListPage(QWidget* parent) : AbstractPage(parent)
         mUi->setupUi(this);
     }
     // (...)-Menü
-    {   mMoreMenu.addAction(mUi->reloadMenuItem);
+    {   mMoreMenu.addAction(mUi->reloadServiceMapMenuItem);
         mMoreMenu.addAction(mUi->downloadMeniItem);
         mMoreMenu.addAction(mUi->importMenuItem);
         mMoreMenu.addAction(mUi->openInEditorMenuItem);
@@ -451,21 +451,21 @@ ServiceListPage::ServiceListPage(QWidget* parent) : AbstractPage(parent)
     {   mContextMenu.addAction(mUi->customAccessMenuItem);
     }
     // Ereignisverknüpfungen
-    {   connect(mUi->reloadButton           , &QPushButton::clicked               , this                   , &ServiceListPage::onReload);
-        connect(mUi->openInEditorButton     , &QPushButton::clicked               , this                   , &ServiceListPage::onOpenInEditor);
-        connect(mUi->clearSearchTextButton  , &QPushButton::clicked               , mUi->searchText        , &QLineEdit::clear);
-        connect(mUi->searchText             , &QLineEdit::textChanged             , this                   , &ServiceListPage::onSearchTextChanged);
-        connect(mUi->searchText             , &QLineEdit::editingFinished         , this                   , &ServiceListPage::onFindNext);
-        connect(mUi->findNextButton         , &QPushButton::clicked               , this                   , &ServiceListPage::onFindNext);
-        connect(mUi->reloadMenuItem         , &QAction::triggered                 , this                   , &ServiceListPage::onReload);
-        connect(mUi->downloadMeniItem       , &QAction::triggered                 , this                   , &ServiceListPage::onDownload);
-        connect(mUi->importMenuItem         , &QAction::triggered                 , this                   , &ServiceListPage::onImport);
-        connect(mUi->openInEditorMenuItem   , &QAction::triggered                 , this                   , &ServiceListPage::onOpenInEditor);
-        connect(mUi->copyToClipboardMenuItem, &QAction::triggered                 , this                   , &ServiceListPage::onCopyToClipboard);
-        connect(mUi->customAccessMenuItem   , &QAction::triggered                 , this                   , &ServiceListPage::onCustomAccess);
-        connect(mUi->serviceList            , &QTableWidget::clicked              , this                   , &ServiceListPage::onOpenInfoView);
-        connect(mUi->serviceList            , &QTableWidget::doubleClicked        , mUi->serviceDetailsView, &ServiceDetailsView::hide);
-        connect(mUi->serviceList            , &QWidget::customContextMenuRequested, this                   , &ServiceListPage::onContextMenu);
+    {   connect(mUi->reloadButton            , &QPushButton::clicked               , this                   , &ServiceListPage::onReload);
+        connect(mUi->openInEditorButton      , &QPushButton::clicked               , this                   , &ServiceListPage::onOpenInEditor);
+        connect(mUi->clearSearchTextButton   , &QPushButton::clicked               , mUi->searchText        , &QLineEdit::clear);
+        connect(mUi->searchText              , &QLineEdit::textChanged             , this                   , &ServiceListPage::onSearchTextChanged);
+        connect(mUi->searchText              , &QLineEdit::editingFinished         , this                   , &ServiceListPage::onFindNext);
+        connect(mUi->findNextButton          , &QPushButton::clicked               , this                   , &ServiceListPage::onFindNext);
+        connect(mUi->reloadServiceMapMenuItem, &QAction::triggered                 , this                   , &ServiceListPage::onReload);
+        connect(mUi->downloadMeniItem        , &QAction::triggered                 , this                   , &ServiceListPage::onDownload);
+        connect(mUi->importMenuItem          , &QAction::triggered                 , this                   , &ServiceListPage::onImport);
+        connect(mUi->openInEditorMenuItem    , &QAction::triggered                 , this                   , &ServiceListPage::onOpenInEditor);
+        connect(mUi->copyToClipboardMenuItem , &QAction::triggered                 , this                   , &ServiceListPage::onCopyToClipboard);
+        connect(mUi->customAccessMenuItem    , &QAction::triggered                 , this                   , &ServiceListPage::onCustomAccess);
+        connect(mUi->serviceList             , &QTableWidget::clicked              , this                   , &ServiceListPage::onOpenInfoView);
+        connect(mUi->serviceList             , &QTableWidget::doubleClicked        , mUi->serviceDetailsView, &ServiceDetailsView::hide);
+        connect(mUi->serviceList             , &QWidget::customContextMenuRequested, this                   , &ServiceListPage::onContextMenu);
     }
     // Sonstige Initialisierungen
     adjustTableColumnWidth(mUi->serviceList);

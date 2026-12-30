@@ -615,7 +615,7 @@ DashboardPage::populateDashboard(void)
     // Steuerelemente freigeben
     bool isDeviceAssigned = mCurrentDevice.isValid();
     bool emptyDashboard = isDashboardEmpty(mUi);
-    mUi->reloadMenuItem->setEnabled(isDeviceAssigned);
+    mUi->reloadServiceMapMenuItem->setEnabled(isDeviceAssigned);
     mUi->refreshAllButton->setEnabled(isDeviceAssigned && !emptyDashboard);
     mUi->refreshAllMenuItem->setEnabled(isDeviceAssigned && !emptyDashboard);
     mUi->refreshOneMenuItem->setEnabled(isDeviceAssigned && !emptyDashboard);
@@ -664,7 +664,7 @@ DashboardPage::onRefreshAll(void)
         if (!service.isValid())
         {   success = false;
             continue;
-        }        
+        }
         if (!hasWidget(mUi, service)) continue; // Kein Widget, kein Refresh
         if (success)
         {   QString text = QObject::tr("Read ... service %1h:%2")
@@ -1189,7 +1189,7 @@ DashboardPage::DashboardPage(QWidget* parent) : AbstractPage(parent)
     // (...)-Menü
     {   mMoreMenu.addAction(mUi->refreshAllMenuItem);
         mMoreMenu.addSeparator();
-        mMoreMenu.addAction(mUi->reloadMenuItem);
+        mMoreMenu.addAction(mUi->reloadServiceMapMenuItem);
         mMoreMenu.addAction(mUi->downloadMeniItem);
         mMoreMenu.addAction(mUi->importMenuItem);
         mMoreMenu.addAction(mUi->openInEditorMenuItem);
@@ -1212,6 +1212,7 @@ DashboardPage::DashboardPage(QWidget* parent) : AbstractPage(parent)
         connect(mUi->refreshAllButton            , &QPushButton::clicked, this, &DashboardPage::onRefreshAll);
         connect(mUi->refreshAllMenuItem          , &QAction::triggered  , this, &DashboardPage::onRefreshAll);
         connect(mUi->refreshOneMenuItem          , &QAction::triggered  , this, &DashboardPage::onRefreshOne);
+        connect(mUi->reloadServiceMapMenuItem    , &QAction::triggered  , this, &DashboardPage::onReload);
         connect(mUi->downloadMeniItem            , &QAction::triggered  , this, &DashboardPage::onDownloadServiceMap);
         connect(mUi->importMenuItem              , &QAction::triggered  , this, &DashboardPage::onImportServiceMap);
         connect(mUi->openInEditorMenuItem        , &QAction::triggered  , this, &DashboardPage::onOpenInEditor);

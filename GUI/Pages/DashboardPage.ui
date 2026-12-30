@@ -489,7 +489,7 @@ QFrame#headerFrame QLabel#titleLabelText { font-style: italic; }
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="reloadMenuItem">
+  <action name="reloadServiceMapMenuItem">
    <property name="icon">
     <iconset>
      <disabledoff>:/Symbols/Reload_P.png</disabledoff>

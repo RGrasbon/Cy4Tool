@@ -492,7 +492,7 @@ QTableWidget::item:selected { color: rgb(10, 10, 10); background-color: rgb(200,
     </layout>
    </item>
   </layout>
-  <action name="reloadMenuItem">
+  <action name="reloadServiceMapMenuItem">
    <property name="icon">
     <iconset>
      <disabledoff>:/Symbols/Reload_P.png</disabledoff>
